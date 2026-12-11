@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "taskcli"
+version = "0.1.0"
+description = "A lightweight, zero-dependency Python task manager CLI."
+requires-python = ">=3.11"
+
+[project.scripts]
+taskcli = "taskcli.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
