@@ -1,6 +1,6 @@
 # taskcli
 
-A lightweight, zero-dependency Python task manager CLI with local JSON persistence.
+A lightweight, zero-dependency Python task manager CLI with local JSON persistence. An exercise for the reader.
 
 ## Installation
 
