@@ -62,6 +62,13 @@ def _build_parser() -> argparse.ArgumentParser:
     add_p.add_argument("-p", "--priority", choices=VALID_PRIORITIES, default="med", help="Task priority.")
     add_p.add_argument("-d", "--due", default=None, help="Optional due date (YYYY-MM-DD).")
 
+    edit_p = sub.add_parser("edit", help="Edit an existing task.")
+    edit_p.add_argument("id", type=int, help="Task ID.")
+    edit_p.add_argument("-t", "--title", default=None, help="New task title.")
+    edit_p.add_argument("-p", "--priority", choices=VALID_PRIORITIES, default=None, help="New priority.")
+    edit_p.add_argument("-d", "--due", default=None, help="New due date (YYYY-MM-DD).")
+    edit_p.add_argument("--clear-due", action="store_true", help="Remove the due date.")
+
     list_p = sub.add_parser("list", help="List tasks.")
     list_p.add_argument("--pending", action="store_true", help="Show only incomplete tasks.")
     list_p.add_argument("-p", "--priority", choices=VALID_PRIORITIES, default=None, help="Filter by priority.")
@@ -75,8 +82,14 @@ def _build_parser() -> argparse.ArgumentParser:
     done_p = sub.add_parser("done", help="Mark a task as completed.")
     done_p.add_argument("id", type=int, help="Task ID.")
 
+    undo_p = sub.add_parser("undo", help="Reopen a completed task.")
+    undo_p.add_argument("id", type=int, help="Task ID.")
+
     del_p = sub.add_parser("delete", help="Delete a task.")
     del_p.add_argument("id", type=int, help="Task ID.")
+
+    clear_p = sub.add_parser("clear", help="Remove completed tasks (or all with --all).")
+    clear_p.add_argument("--all", dest="clear_all", action="store_true", help="Remove all tasks, including pending.")
 
     return parser
 
@@ -93,6 +106,27 @@ def main(argv: List[str] | None = None) -> int:
             print(_paint(f"Error: {exc}", _RED, use_color), file=sys.stderr)
             return 1
         print(_paint(f"Added [{task.id}] {task.title}", _GREEN, use_color))
+        return 0
+
+    if args.command == "edit":
+        if not any([args.title is not None, args.priority is not None, args.due is not None, args.clear_due]):
+            print(_paint("Error: provide at least one field to update.", _RED, use_color), file=sys.stderr)
+            return 1
+        try:
+            task = store.edit(
+                args.id,
+                title=args.title,
+                priority=args.priority,
+                due=args.due,
+                clear_due=args.clear_due,
+            )
+        except ValueError as exc:
+            print(_paint(f"Error: {exc}", _RED, use_color), file=sys.stderr)
+            return 1
+        if task is None:
+            print(_paint(f"Error: task {args.id} not found.", _RED, use_color), file=sys.stderr)
+            return 1
+        print(_paint(f"Updated [{task.id}] {task.title}", _GREEN, use_color))
         return 0
 
     if args.command == "list":
@@ -115,11 +149,24 @@ def main(argv: List[str] | None = None) -> int:
         print(_paint(f"Completed [{task.id}] {task.title}", _GREEN, use_color))
         return 0
 
+    if args.command == "undo":
+        task = store.undo(args.id)
+        if task is None:
+            print(_paint(f"Error: task {args.id} not found.", _RED, use_color), file=sys.stderr)
+            return 1
+        print(_paint(f"Reopened [{task.id}] {task.title}", _YELLOW, use_color))
+        return 0
+
     if args.command == "delete":
         if not store.delete(args.id):
             print(_paint(f"Error: task {args.id} not found.", _RED, use_color), file=sys.stderr)
             return 1
         print(_paint(f"Deleted task {args.id}", _YELLOW, use_color))
+        return 0
+
+    if args.command == "clear":
+        removed = store.clear(include_pending=args.clear_all)
+        print(_paint(f"Cleared {removed} task(s).", _YELLOW, use_color))
         return 0
 
     return 1

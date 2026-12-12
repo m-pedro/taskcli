@@ -72,3 +72,41 @@ def test_priority_due_dates_and_search(tmp_path: Path, capsys):
     search_out = capsys.readouterr().out
     assert "Deploy API" in search_out
     assert "Clean desk" not in search_out
+
+
+def test_edit_undo_and_clear(tmp_path: Path, capsys):
+    db = str(tmp_path / "tasks.json")
+
+    main(["--db", db, "add", "Draft post", "-p", "low", "-d", "2026-12-25"])
+    main(["--db", db, "add", "Ship release", "-p", "high"])
+    capsys.readouterr()
+
+    # Edit title, priority, and clear due date
+    assert main(["--db", db, "edit", "1"]) == 1  # no fields supplied
+    assert main(["--db", db, "edit", "1", "-t", "Publish post", "-p", "high", "--clear-due"]) == 0
+    assert main(["--db", db, "edit", "99", "-t", "Missing"]) == 1
+    capsys.readouterr()
+
+    main(["--db", db, "list", "--json"])
+    items = json.loads(capsys.readouterr().out)
+    assert items[0]["title"] == "Publish post"
+    assert items[0]["priority"] == "high"
+    assert items[0]["due"] is None
+
+    # Complete then undo
+    assert main(["--db", db, "done", "1"]) == 0
+    assert main(["--db", db, "undo", "1"]) == 0
+    assert main(["--db", db, "undo", "99"]) == 1
+    capsys.readouterr()
+
+    main(["--db", db, "list", "--json"])
+    assert json.loads(capsys.readouterr().out)[0]["done"] is False
+
+    # Clear completed only, then clear all
+    main(["--db", db, "done", "2"])
+    capsys.readouterr()
+    assert main(["--db", db, "clear"]) == 0
+    assert "Cleared 1 task(s)." in capsys.readouterr().out
+
+    assert main(["--db", db, "clear", "--all"]) == 0
+    assert "Cleared 1 task(s)." in capsys.readouterr().out

@@ -35,7 +35,7 @@ class TaskStore:
         if priority not in VALID_PRIORITIES:
             raise ValueError(f"Invalid priority '{priority}'. Choose from: {', '.join(VALID_PRIORITIES)}.")
         if due is not None:
-            date.fromisoformat(due)  # raises ValueError if not YYYY-MM-DD
+            date.fromisoformat(due)
 
         tasks = self.load()
         next_id = max((t.id for t in tasks), default=0) + 1
@@ -44,14 +44,48 @@ class TaskStore:
         self.save(tasks)
         return task
 
-    def complete(self, task_id: int) -> Task | None:
+    def edit(
+        self,
+        task_id: int,
+        title: str | None = None,
+        priority: str | None = None,
+        due: str | None = None,
+        clear_due: bool = False,
+    ) -> Task | None:
+        if priority is not None and priority not in VALID_PRIORITIES:
+            raise ValueError(f"Invalid priority '{priority}'. Choose from: {', '.join(VALID_PRIORITIES)}.")
+        if due is not None:
+            date.fromisoformat(due)
+
         tasks = self.load()
         for task in tasks:
             if task.id == task_id:
-                task.done = True
+                if title is not None:
+                    task.title = title.strip()
+                if priority is not None:
+                    task.priority = priority
+                if clear_due:
+                    task.due = None
+                elif due is not None:
+                    task.due = due
                 self.save(tasks)
                 return task
         return None
+
+    def set_done(self, task_id: int, done: bool) -> Task | None:
+        tasks = self.load()
+        for task in tasks:
+            if task.id == task_id:
+                task.done = done
+                self.save(tasks)
+                return task
+        return None
+
+    def complete(self, task_id: int) -> Task | None:
+        return self.set_done(task_id, True)
+
+    def undo(self, task_id: int) -> Task | None:
+        return self.set_done(task_id, False)
 
     def delete(self, task_id: int) -> bool:
         tasks = self.load()
@@ -60,6 +94,17 @@ class TaskStore:
             return False
         self.save(kept)
         return True
+
+    def clear(self, include_pending: bool = False) -> int:
+        tasks = self.load()
+        if include_pending:
+            removed = len(tasks)
+            self.save([])
+            return removed
+        kept = [t for t in tasks if not t.done]
+        removed = len(tasks) - len(kept)
+        self.save(kept)
+        return removed
 
     def search(self, query: str, pending_only: bool = False) -> List[Task]:
         needle = query.strip().lower()
