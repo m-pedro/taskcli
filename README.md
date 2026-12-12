@@ -17,6 +17,10 @@ python -m pip install -e .
 taskcli add "Write documentation"
 taskcli add "Deploy API" -p high -d 2026-12-31
 
+# Edit an existing task's title, priority, or due date
+taskcli edit 1 -t "Update README" -p high -d 2026-12-20
+taskcli edit 1 --clear-due
+
 # List tasks (all, pending only, filtered by priority, or as JSON)
 taskcli list
 taskcli list --pending
@@ -27,9 +31,14 @@ taskcli list --pending --json
 taskcli search "api"
 taskcli search "api" --pending --json
 
-# Mark a task as done or delete by ID
+# Complete, reopen, or delete a task by ID
 taskcli done 1
+taskcli undo 1
 taskcli delete 1
+
+# Bulk-remove completed tasks (or all tasks with --all)
+taskcli clear
+taskcli clear --all
 
 # Global options: custom JSON file or plain text output (also respects NO_COLOR)
 taskcli --db ./my-tasks.json list
@@ -51,7 +60,7 @@ taskcli/
 ├── taskcli/
 │   ├── __init__.py
 │   ├── store.py         # JSON persistence, Task model, validation & search
-│   └── cli.py           # Subcommands (add, list, search, done, delete) & ANSI formatting
+│   └── cli.py           # Subcommands (add, edit, list, search, done, undo, delete, clear)
 └── tests/
     └── test_cli.py      # Unit tests for storage, CLI flags, colors & JSON output
 ```
