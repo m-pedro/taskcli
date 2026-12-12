@@ -1,6 +1,6 @@
 # taskcli
 
-A lightweight, zero-dependency Python task manager CLI with local JSON persistence. An exercise for the reader.
+A lightweight, zero-dependency Python task manager CLI with local JSON persistence, ANSI color output, priorities, due dates, and search.
 
 ## Installation
 
@@ -13,21 +13,27 @@ python -m pip install -e .
 ## Usage
 
 ```bash
-# Add a task
+# Add a task (with optional priority: low|med|high and due date: YYYY-MM-DD)
 taskcli add "Write documentation"
+taskcli add "Deploy API" -p high -d 2026-12-31
 
-# List all tasks (or only pending ones)
+# List tasks (all, pending only, filtered by priority, or as JSON)
 taskcli list
 taskcli list --pending
+taskcli list -p high
+taskcli list --pending --json
 
-# Mark a task as done by ID
+# Search tasks by title (case-insensitive)
+taskcli search "api"
+taskcli search "api" --pending --json
+
+# Mark a task as done or delete by ID
 taskcli done 1
-
-# Delete a task by ID
 taskcli delete 1
 
-# Use a custom JSON file instead of ~/.taskcli/tasks.json
+# Global options: custom JSON file or plain text output (also respects NO_COLOR)
 taskcli --db ./my-tasks.json list
+taskcli --no-color list
 ```
 
 ## Running Tests
@@ -44,8 +50,8 @@ taskcli/
 ├── pyproject.toml       # Package metadata & `taskcli` console script
 ├── taskcli/
 │   ├── __init__.py
-│   ├── store.py         # JSON persistence & Task data model
-│   └── cli.py           # Subcommand parser (add, list, done, delete)
+│   ├── store.py         # JSON persistence, Task model, validation & search
+│   └── cli.py           # Subcommands (add, list, search, done, delete) & ANSI formatting
 └── tests/
-    └── test_cli.py      # Unit tests for storage and CLI commands
+    └── test_cli.py      # Unit tests for storage, CLI flags, colors & JSON output
 ```
