@@ -1,7 +1,10 @@
 from dataclasses import asdict, dataclass
+from datetime import date
 import json
 from pathlib import Path
 from typing import List
+
+VALID_PRIORITIES = ("low", "med", "high")
 
 
 @dataclass
@@ -9,6 +12,8 @@ class Task:
     id: int
     title: str
     done: bool = False
+    priority: str = "med"
+    due: str | None = None
 
 
 class TaskStore:
@@ -26,10 +31,15 @@ class TaskStore:
         payload = [asdict(t) for t in tasks]
         self.path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
-    def add(self, title: str) -> Task:
+    def add(self, title: str, priority: str = "med", due: str | None = None) -> Task:
+        if priority not in VALID_PRIORITIES:
+            raise ValueError(f"Invalid priority '{priority}'. Choose from: {', '.join(VALID_PRIORITIES)}.")
+        if due is not None:
+            date.fromisoformat(due)  # raises ValueError if not YYYY-MM-DD
+
         tasks = self.load()
         next_id = max((t.id for t in tasks), default=0) + 1
-        task = Task(id=next_id, title=title.strip())
+        task = Task(id=next_id, title=title.strip(), priority=priority, due=due)
         tasks.append(task)
         self.save(tasks)
         return task
@@ -50,3 +60,11 @@ class TaskStore:
             return False
         self.save(kept)
         return True
+
+    def search(self, query: str, pending_only: bool = False) -> List[Task]:
+        needle = query.strip().lower()
+        tasks = self.load()
+        return [
+            t for t in tasks
+            if needle in t.title.lower() and (not pending_only or not t.done)
+        ]
